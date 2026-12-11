@@ -28,6 +28,6 @@ package() {
   ln -s "/opt/$pkgname/$pkgname" "$pkgdir/usr/bin/$pkgname"
 
   # Install desktop entry
-  install -Dm644 "$srcdir/$pkgname-$_tag/jappeos-terminal.desktop" \
-    "$pkgdir/usr/share/applications/jappeos-terminal.desktop"
+  install -Dm644 "$srcdir/$pkgname-$_tag/org.jappeos.jappeos_terminal.desktop" \
+    "$pkgdir/usr/share/applications/org.jappeos.jappeos_terminal.desktop"
 }

@@ -28,7 +28,7 @@ class MainPage extends StatefulWidget {
 
 class _MainPageState extends State<MainPage> {
   String _title = 'Terminal';
-  List<TabPaneData<Tab>> _tabs = [];
+  final List<_Tab> _tabs = [];
   int _focused = 0;
 
   @override
@@ -38,66 +38,66 @@ class _MainPageState extends State<MainPage> {
   }
 
   @override
+  void dispose() {
+    for (final tab in _tabs) {
+      try {tab.dispose();}
+      catch (e) {debugPrint("Tab disposal failure: $e");}
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    _title = _tabs.isNotEmpty ? _tabs[_focused].data.title : widget.title;
+    _title = _tabs.isNotEmpty ? _tabs[_focused].title : widget.title;
+    final theme = Theme.of(context);
     return Scaffold(
+      backgroundColor: theme.colorScheme.background
+          .withAlpha(((theme.surfaceOpacity ?? 1) * 255).toInt()),
       headers: [
         WindowHeaderBar(
-          title: _title,
+          title: widget.title,
           centerTitle: true,
-          leading: IconButton.outline(
-            icon: Icon(Icons.arrow_drop_down),
-            density: ButtonDensity.iconDense,
-            onPressed: () {},
-          ),
-          actions: [
-            IconButton.outline(
-              icon: Icon(Icons.search),
-              density: ButtonDensity.iconDense,
-              onPressed: () {},
+          backgroundColor: Colors.transparent,
+        ),
+        Row(
+          spacing: 8 * theme.scaling,
+          children: [
+            Gap(2 * theme.scaling),
+            Expanded(
+              child: Tabs(
+                index: _focused,
+                onChanged: (int value) {
+                  setState(() {
+                    _focused = value;
+                    debugPrint("Focused: $_focused");
+                  });
+                  // IndexedStack excludes hidden children from focus until it rebuilds.
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted || _tabs.isEmpty) return;
+                    _tabs[_focused].focusNode.requestFocus();
+                  });
+                },
+                expand: true,
+                children: _tabs.map((e) => e.getItem(context)).toList(),
+              ),
             ),
-            Gap(4 * Theme.of(context).scaling),
             IconButton.outline(
-              icon: Icon(Icons.settings),
+              icon: const Icon(Icons.add),
               density: ButtonDensity.iconDense,
-              onPressed: () {},
+              onPressed: () => _newTab(),
             ),
+            Gap(2 * theme.scaling),
           ],
         ),
+        Gap(8 * theme.scaling),
       ],
-      child: TabPane<Tab>(
-        // children: tabs.map((e) => _buildTabItem(e)).toList(),
-        // Provide the items and how to render each tab header.
-        items: _tabs,
-        itemBuilder: (context, item, index) {
-          return _buildTabItem(item);
-        },
-        // The currently focused tab index.
-        focused: _focused,
-        onFocused: (value) {
-          setState(() {
-            _focused = value;
-          });
-        },
-        // Allow reordering via drag-and-drop; update the list with the new order.
-        onSort: (value) {
-          setState(() {
-            _tabs = value;
-          });
-        },
-        //leading: [Icon(Icons.terminal)],
-        trailing: [
-          IconButton.ghost(
-            icon: const Icon(Icons.add),
-            size: ButtonSize.small,
-            density: ButtonDensity.iconDense,
-            onPressed: () => _newTab(),
-          )
-        ],
-        // The content area; you can render based on the focused index.
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.background,
+        ),
         child: IndexedStack(
           index: _focused,
-          children: _tabs.map((e) => e.data.content).toList(),
+          children: _tabs.map((e) => e.content).toList(),
         ),
       ),
     );
@@ -106,64 +106,79 @@ class _MainPageState extends State<MainPage> {
   void _newTab() {
     setState(() {
       int max = _tabs.fold<int>(0, (previousValue, element) {
-        return element.data.count > previousValue
-            ? element.data.count
+        return element.count > previousValue
+            ? element.count
             : previousValue;
       });
       _tabs.add(
-        TabPaneData(
-          Tab(
-            'Terminal ${max + 1}',
-            max + 1,
-            TerminalWidget(
-              key: ValueKey(max + 1),
-              onTitleChanged: (p0) => setState(() {
-                _tabs[max].data.title = p0;
-              }),
-            ),
+        _Tab(
+          'Terminal ${max + 1}',
+          max + 1,
+          (t) => TerminalWidget(
+            key: GlobalKey(),
+            focusNode: t.focusNode,
+            onTitleChanged: (p0) => setState(() {
+              t.title = p0;
+            }),
           ),
+          (t) => _closeTab(t),
         ),
       );
       _focused = _tabs.length - 1;
     });
   }
 
-  void _closeTab(TabPaneData data) {
+  void _closeTab(_Tab data) {
+    data.dispose();
     setState(() => _tabs.remove(data));
     if (_tabs.isEmpty) {
       _newTab();
     }
     if (_focused >= _tabs.length) {
-      _focused = _tabs.length - 1;
+      setState(() => _focused = _tabs.length - 1);
     }
   }
+}
 
-  TabItem _buildTabItem(TabPaneData data) {
-    return TabItem(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 150, maxWidth: 500),
-        child: Label(
-          leading: OutlinedContainer(
-            backgroundColor: Colors.white,
-            width: 18,
-            height: 18,
-            borderRadius: Theme.of(context).borderRadiusMd,
-            child: Center(
-              child: Text(
-                data.data.count.toString(),
-                style: const TextStyle(color: Colors.black),
-              ).xSmall().bold(),
-            ),
-          ),
-          trailing: IconButton.ghost(
-            shape: ButtonShape.circle,
-            size: ButtonSize.xSmall,
-            icon: const Icon(Icons.close),
-            onPressed: () => _closeTab(data),
-          ),
-          child: Text(
-            data.data.title,
+class _TabItemContent extends StatefulWidget {
+  final String title;
+  final void Function()? onClose;
+
+  const _TabItemContent({
+    required this.title,
+    this.onClose,
+  });
+
+  @override
+  State<_TabItemContent> createState() => _TabItemContentState();
+}
+
+class _TabItemContentState extends State<_TabItemContent> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      height: theme.typography.base.fontSize!,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: NavigationToolbar(
+          middle: Text(
+            widget.title,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
+          ),
+          trailing: AnimatedOpacity(
+            duration: kDefaultDuration,
+            opacity: _hovered ? 1.0 : 0.0,
+            child: IconButton.ghost(
+              icon: const Icon(Icons.close),
+              size: ButtonSize.small,
+              density: ButtonDensity.compact,
+              onPressed: _hovered ? widget.onClose : null,
+            ),
           ),
         ),
       ),
@@ -171,11 +186,27 @@ class _MainPageState extends State<MainPage> {
   }
 }
 
-class Tab {
+class _Tab {
   String title;
   final int count;
-  final Widget content;
-  Tab(this.title, this.count, this.content);
+  final FocusNode focusNode = FocusNode();
+  late final Widget content;
+  final Function(_Tab) onClose;
+
+  _Tab(this.title, this.count, Widget Function(_Tab) content, this.onClose) {
+    this.content = content(this);
+  }
+
+  TabChild getItem(BuildContext context) => TabItem(
+    child: _TabItemContent(
+      title: title,
+      onClose: () => onClose(this),
+    ),
+  );
+
+  void dispose() {
+    focusNode.dispose();
+  }
 
   @override
   String toString() {

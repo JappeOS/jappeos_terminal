@@ -23,9 +23,10 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:xterm/xterm.dart';
 
 class TerminalWidget extends StatefulWidget {
+  final FocusNode? focusNode;
   final void Function(String)? onTitleChanged;
 
-  const TerminalWidget({super.key, this.onTitleChanged});
+  const TerminalWidget({super.key, this.focusNode, this.onTitleChanged});
 
   @override
   State<TerminalWidget> createState() => _TerminalWidgetState();
@@ -63,6 +64,7 @@ class _TerminalWidgetState extends State<TerminalWidget> {
         controller: _terminalController,
         scrollController: _scrollController,
         autofocus: true,
+        focusNode: widget.focusNode,
         backgroundOpacity: 0,
         padding: EdgeInsets.all(2 * theme.scaling),
         textStyle: TerminalStyle(fontSize: theme.typography.normal.fontSize ?? 14),

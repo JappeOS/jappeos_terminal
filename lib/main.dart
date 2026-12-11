@@ -17,10 +17,10 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'src/app.dart';
-import 'src/tabbed_window.dart';
 
 Future<void> main() async {
-  await WindowHeaderBar.ensureInitialized();
-  await TabbedWindow.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
+  final window = await WindowHeaderBar.ensureInitialized();
+  await window.setBackground(Colors.transparent);
   runApp(const App());
 }

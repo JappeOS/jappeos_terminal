@@ -7,4 +7,4 @@ Icon=utilities-terminal
 Type=Application
 Categories=System;Utility;TerminalEmulator;
 StartupNotify=true
-StartupWMClass=jappeos-terminal
+StartupWMClass=org.jappeos.jappeos_terminal
