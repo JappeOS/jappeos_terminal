@@ -32,8 +32,8 @@ class _MainPageState extends State<MainPage> {
   int _focused = 0;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void initState() {
+    super.initState();
     _newTab();
   }
 
