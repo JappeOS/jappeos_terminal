@@ -1,6 +1,6 @@
 pkgname=jappeos_terminal
-pkgver=2.0.2
-_tag=dev-v2.0.2
+pkgver=2.0.3
+_tag=dev-v2.0.3
 pkgrel=1
 pkgdesc="A terminal emulator for JappeOS, built with Flutter."
 arch=('x86_64')
