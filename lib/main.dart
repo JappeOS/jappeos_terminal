@@ -14,13 +14,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:jappeos_app_base/jappeos_app_base.dart';
 
 import 'src/app.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final window = await WindowHeaderBar.ensureInitialized();
-  await window.setBackground(Colors.transparent);
-  runApp(const App());
-}
+Future<void> main() => runJappeosApp(const App());
