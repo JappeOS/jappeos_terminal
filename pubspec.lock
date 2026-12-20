@@ -210,7 +210,7 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: e2be38a051b6fc414e521f7ba8d1bfc6b59189f0
+      resolved-ref: e58c25f3ff9a0354ca8d8198a1b5718c63e3c965
       url: "https://github.com/JappeOS/jappeos_app_base.git"
     source: git
     version: "1.0.0+1"
