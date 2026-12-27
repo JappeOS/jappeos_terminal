@@ -57,31 +57,33 @@ class _TerminalWidgetState extends State<TerminalWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scrollbar(
-      controller: _scrollController,
-      child: TerminalView(
-        _terminal,
-        controller: _terminalController,
-        scrollController: _scrollController,
-        autofocus: true,
-        focusNode: widget.focusNode,
-        backgroundOpacity: 0,
-        padding: EdgeInsets.all(2 * theme.scaling),
-        textStyle: TerminalStyle(fontSize: theme.typography.normal.fontSize ?? 14),
-        onSecondaryTapDown: (details, offset) async {
-          final selection = _terminalController.selection;
-          if (selection != null) {
-            final text = _terminal.buffer.getText(selection);
-            _terminalController.clearSelection();
-            await Clipboard.setData(ClipboardData(text: text));
-          } else {
-            final data = await Clipboard.getData('text/plain');
-            final text = data?.text;
-            if (text != null) {
-              _terminal.paste(text);
+    return ClipRect(
+      child: Scrollbar(
+        controller: _scrollController,
+        child: TerminalView(
+          _terminal,
+          controller: _terminalController,
+          scrollController: _scrollController,
+          autofocus: true,
+          focusNode: widget.focusNode,
+          backgroundOpacity: 0,
+          padding: EdgeInsets.all(2 * theme.scaling),
+          textStyle: TerminalStyle(fontSize: theme.typography.normal.fontSize ?? 14),
+          onSecondaryTapDown: (details, offset) async {
+            final selection = _terminalController.selection;
+            if (selection != null) {
+              final text = _terminal.buffer.getText(selection);
+              _terminalController.clearSelection();
+              await Clipboard.setData(ClipboardData(text: text));
+            } else {
+              final data = await Clipboard.getData('text/plain');
+              final text = data?.text;
+              if (text != null) {
+                _terminal.paste(text);
+              }
             }
-          }
-        },
+          },
+        ),
       ),
     );
   }
